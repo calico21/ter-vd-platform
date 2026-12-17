@@ -4,8 +4,8 @@
   "live_udp_schema_version": 1,
   "repos": {
     "vehicle-dynamics": {
-      "branch": "chore/godot-only-cleanup",
-      "commit": "3aeb446"
+      "branch": "chore/godot-only-cleanup-pr",
+      "commit": "7d601ea"
     },
     "ter-vd-lab": {
       "branch": "main",
