@@ -1,0 +1,8 @@
+[submodule "vehicle-dynamics"]
+	path = vehicle-dynamics
+	url = https://github.com/calico21/ter27-vehicle-dynamics.git
+	branch = chore/godot-only-cleanup-pr
+[submodule "ter-vd-lab"]
+	path = ter-vd-lab
+	url = https://github.com/calico21/ter-vd-lab.git
+	branch = main
