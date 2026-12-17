@@ -1,21 +1,24 @@
 {
   "schema_version": "1.0.0",
+  "submodules_governed_by": ".gitmodules",
   "live_udp_schema_version": 1,
-  "repos": {
+  "ports": {
+    "live_udp_telemetry": 9876,
+    "godot_udp_command": 9877,
+    "fastapi_http": 8000,
+    "vite_frontend": 5173
+  },
+  "roles": {
     "vehicle-dynamics": {
-      "path": "vehicle-dynamics",
       "role": "driverless_sim",
-      "remote_url": "https://github.com/calico21/ter27-vehicle-dynamics.git",
-      "default_branch": "chore/godot-only-cleanup-pr",
-      "recursive_submodules": true,
+      "audience": "Driverless / ROS 2 / MirenaSim",
+      "nested_submodules": ["src/rclgd"],
       "description": "Godot 4 MirenaSim + ROS 2 Driverless stack"
     },
     "ter-vd-lab": {
-      "path": "ter-vd-lab",
       "role": "vd_rd_lab",
-      "remote_url": "https://github.com/calico21/ter-vd-lab.git",
-      "default_branch": "main",
-      "recursive_submodules": false,
+      "audience": "Vehicle Dynamics / Suspension / Control / ECU",
+      "nested_submodules": [],
       "description": "Vehicle Dynamics R&D, 3D Kinematics, SSOT, FastAPI & Frontend"
     }
   }

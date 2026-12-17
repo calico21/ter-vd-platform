@@ -1,6 +1,4 @@
 # Child repositories & heavy local datasets (managed independently)
-vehicle-dynamics/
-ter-vd-lab/
 datasets/
 
 # Local environment & caches

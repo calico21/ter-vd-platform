@@ -7,6 +7,10 @@ ONLY="all"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --only) ONLY="${2:-all}"; shift 2 ;;
+    -h|--help)
+      echo "Usage: $0 [--only vehicle-dynamics|ter-vd-lab|all]"
+      exit 0
+      ;;
     *) echo "Usage: $0 [--only vehicle-dynamics|ter-vd-lab|all]"; exit 1 ;;
   esac
 done
@@ -17,29 +21,24 @@ if [[ ! -f ".env" && -f ".env.workspace.example" ]]; then
   echo "[setup.sh] Created .env from .env.workspace.example"
 fi
 
-clone_if_missing() {
-  local name="$1"
-  local url="$2"
-  local branch="$3"
-  local rec="$4"
-  if [[ -d "${HUB_ROOT}/${name}/.git" ]]; then
-    echo "[setup.sh] ${name}/ already exists (preserving local changes)."
-    return
-  fi
-  if [[ "${url}" == TODO_* ]]; then
-    echo "[setup.sh] ${name}/ remote_url is '${url}'. Set remote_url in repos.json before cloning."
-    return
-  fi
-  if [[ "${rec}" == "True" ]]; then
-    git clone --recurse-submodules -b "${branch}" "${url}" "${HUB_ROOT}/${name}"
-  else
-    git clone -b "${branch}" "${url}" "${HUB_ROOT}/${name}"
-  fi
-}
+case "${ONLY}" in
+  all)
+    echo "[setup.sh] Initializing all submodules recursively (including vehicle-dynamics/src/rclgd)..."
+    git submodule update --init --recursive
+    ;;
+  vehicle-dynamics)
+    echo "[setup.sh] Initializing vehicle-dynamics and its nested submodules (rclgd)..."
+    git submodule update --init --recursive -- vehicle-dynamics
+    ;;
+  ter-vd-lab)
+    echo "[setup.sh] Initializing ter-vd-lab..."
+    git submodule update --init --recursive -- ter-vd-lab
+    ;;
+  *)
+    echo "Unknown --only target: ${ONLY}" >&2
+    exit 1
+    ;;
+esac
 
-if [[ "${ONLY}" == "all" || "${ONLY}" == "vehicle-dynamics" ]]; then
-  clone_if_missing "vehicle-dynamics" "https://github.com/calico21/ter27-vehicle-dynamics.git" "chore/godot-only-cleanup" "True"
-fi
-if [[ "${ONLY}" == "all" || "${ONLY}" == "ter-vd-lab" ]]; then
-  clone_if_missing "ter-vd-lab" "TODO_SET_REMOTE_URL" "main" "False"
-fi
+echo "[setup.sh] Done. Current submodule status:"
+git submodule status --recursive

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Interactive launcher & diagnostics menu for `~/ter-vd-platform/`."""
+"""Interactive launcher, submodule sync & diagnostics menu for `~/ter-vd-platform/`."""
 
 from __future__ import annotations
 
@@ -10,9 +10,9 @@ import socket
 import subprocess
 import sys
 from pathlib import Path
+from typing import Dict
 
 HUB_ROOT = Path(__file__).resolve().parents[1]
-REPOS_JSON = HUB_ROOT / "repos.json"
 BASELINE_JSON = HUB_ROOT / "releases" / "ter27-baseline.json"
 PYTHON_BIN = Path("/home/alexr/project_gp_env/bin/python3")
 
@@ -27,6 +27,18 @@ def _git_info(repo_dir: Path) -> tuple[str, str]:
         ["git", "rev-parse", "--short", "HEAD"], cwd=str(repo_dir), text=True
     ).strip()
     return (branch, commit)
+
+
+def _pinned_gitlinks() -> Dict[str, str]:
+    out = subprocess.check_output(
+        ["git", "ls-files", "--stage"], cwd=str(HUB_ROOT), text=True
+    )
+    pinned: Dict[str, str] = {}
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) >= 4 and parts[0] == "160000":
+            pinned[parts[3]] = parts[1][:7]
+    return pinned
 
 
 def _port_in_use(host: str, port: int, udp: bool = False) -> bool:
@@ -53,12 +65,28 @@ def run_doctor() -> int:
 
     baseline = json.loads(BASELINE_JSON.read_text(encoding="utf-8")) if BASELINE_JSON.is_file() else {}
     base_repos = baseline.get("repos", {})
+    pinned = _pinned_gitlinks()
+
     for name in ("vehicle-dynamics", "ter-vd-lab"):
         rdir = HUB_ROOT / name
         branch, commit = _git_info(rdir)
+        pin = pinned.get(name, "-")
         exp = base_repos.get(name, {}).get("commit", "-")
-        match = "MATCH" if commit == exp else f"DIFF (baseline={exp})"
-        print(f"  Repo {name:<18} branch={branch} commit={commit} [{match}]")
+        pin_status = "MATCH" if commit == pin else f"DRIFT(pin={pin})"
+        base_status = "MATCH" if commit == exp else f"DIFF(base={exp})"
+        detached_warn = " [DETACHED HEAD]" if branch == "HEAD" else ""
+        print(
+            f"  Submodule {name:<17} branch={branch} head={commit} "
+            f"gitlink=[{pin_status}] baseline=[{base_status}]{detached_warn}"
+        )
+
+    sub_status = subprocess.check_output(
+        ["git", "submodule", "status", "--recursive"], cwd=str(HUB_ROOT), text=True
+    ).strip()
+    for line in sub_status.splitlines():
+        if "rclgd" in line:
+            state = "UNINITIALIZED (-)" if line.startswith("-") else "INITIALIZED"
+            print(f"  Nested    rclgd             {state} ({line.strip()})")
 
     udp_busy = _port_in_use("127.0.0.1", 9876, udp=True)
     api_busy = _port_in_use("127.0.0.1", 8000, udp=False)
@@ -67,12 +95,41 @@ def run_doctor() -> int:
     return 0
 
 
+def sync_submodules_interactive() -> None:
+    print("\n=== Submodule Status (--recursive) ===")
+    subprocess.run(["git", "submodule", "status", "--recursive"], cwd=str(HUB_ROOT), check=False)
+
+    for name in ("vehicle-dynamics", "ter-vd-lab"):
+        rdir = HUB_ROOT / name
+        branch, commit = _git_info(rdir)
+        print(f"  {name}: branch={branch}, commit={commit}")
+
+    print("\nOptions:")
+    print("  1. Initialize missing submodules (git submodule update --init --recursive)")
+    print("  2. Pull tracking branches for attached submodules (safe: skips detached HEAD)")
+    print("  0. Back")
+    sub_choice = input("Select [0-2]: ").strip()
+
+    if sub_choice == "1":
+        if input("Run `git submodule update --init --recursive`? [y/N]: ").strip().lower() == "y":
+            subprocess.run(["git", "submodule", "update", "--init", "--recursive"], cwd=str(HUB_ROOT), check=False)
+    elif sub_choice == "2":
+        for name in ("vehicle-dynamics", "ter-vd-lab"):
+            rdir = HUB_ROOT / name
+            branch, _ = _git_info(rdir)
+            if branch in ("HEAD", "missing"):
+                print(f"  [SKIP] {name} is on '{branch}' (detached HEAD or missing). Checkout a branch first.")
+                continue
+            if input(f"  Pull origin/{branch} inside {name}/? [y/N]: ").strip().lower() == "y":
+                subprocess.run(["git", "pull", "--ff-only", "origin", branch], cwd=str(rdir), check=False)
+
+
 def show_git_summary() -> None:
     print("=== Git Summary ===")
     for name in (".", "vehicle-dynamics", "ter-vd-lab"):
         rdir = (HUB_ROOT / name).resolve()
         branch, commit = _git_info(rdir)
-        print(f"  {rdir.name:<20} branch={branch:<25} commit={commit}")
+        print(f"  {rdir.name:<20} branch={branch:<28} commit={commit}")
 
 
 def main() -> int:
@@ -85,14 +142,15 @@ def main() -> int:
 
     while True:
         print("\n=== ter-vd-platform HUB MENU ===")
-        print("1. Doctor (check tools, repos, baseline hashes, ports)")
+        print("1. Doctor (tools, submodules vs gitlink/baseline, rclgd, ports)")
         print("2. Start ter-vd-lab (FastAPI + Vite)")
         print("3. Start Godot MirenaSim with --telemetry-udp=127.0.0.1:9876")
         print("4. Export vehicle to Godot (dry-run / apply)")
         print("5. Run tests (ter-vd-lab pytest / Godot headless)")
-        print("6. Git branches & commits summary")
+        print("6. Sync submodules (status / safe pull tracking branch)")
+        print("7. Git branches & commits summary")
         print("0. Exit")
-        choice = input("Select [0-6]: ").strip()
+        choice = input("Select [0-7]: ").strip()
 
         if choice == "0":
             return 0
@@ -118,6 +176,8 @@ def main() -> int:
             py = str(PYTHON_BIN if PYTHON_BIN.is_file() else sys.executable)
             subprocess.run([py, "-m", "pytest", "tests/", "-q"], cwd=str(HUB_ROOT / "ter-vd-lab"), check=False)
         elif choice == "6":
+            sync_submodules_interactive()
+        elif choice == "7":
             show_git_summary()
 
 

@@ -12,26 +12,20 @@ if (-not (Test-Path ".env") -and (Test-Path ".env.workspace.example")) {
     Write-Host "[setup.ps1] Created .env from .env.workspace.example"
 }
 
-function Clone-IfMissing($Name, $Url, $Branch, $Recursive) {
-    $Target = Join-Path $HubRoot $Name
-    if (Test-Path (Join-Path $Target ".git")) {
-        Write-Host "[setup.ps1] $Name/ already exists (preserving local changes)."
-        return
+switch ($Only) {
+    "all" {
+        Write-Host "[setup.ps1] Initializing all submodules recursively..."
+        git submodule update --init --recursive
     }
-    if ($Url -like "TODO_*") {
-        Write-Host "[setup.ps1] $Name/ remote_url is '$Url'. Set remote_url in repos.json before cloning."
-        return
+    "vehicle-dynamics" {
+        Write-Host "[setup.ps1] Initializing vehicle-dynamics and nested submodules (rclgd)..."
+        git submodule update --init --recursive -- vehicle-dynamics
     }
-    if ($Recursive) {
-        git clone --recurse-submodules -b $Branch $Url $Target
-    } else {
-        git clone -b $Branch $Url $Target
+    "ter-vd-lab" {
+        Write-Host "[setup.ps1] Initializing ter-vd-lab..."
+        git submodule update --init --recursive -- ter-vd-lab
     }
 }
 
-if ($Only -eq "all" -or $Only -eq "vehicle-dynamics") {
-    Clone-IfMissing "vehicle-dynamics" "https://github.com/calico21/ter27-vehicle-dynamics.git" "chore/godot-only-cleanup" $true
-}
-if ($Only -eq "all" -or $Only -eq "ter-vd-lab") {
-    Clone-IfMissing "ter-vd-lab" "TODO_SET_REMOTE_URL" "main" $false
-}
+Write-Host "[setup.ps1] Current submodule status:"
+git submodule status --recursive
