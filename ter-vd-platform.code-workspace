@@ -1,0 +1,28 @@
+{
+  "folders": [
+    {
+      "name": "ter-vd-lab (R&D Kinematics & Correlation)",
+      "path": "ter-vd-lab"
+    },
+    {
+      "name": "vehicle-dynamics (Godot 4 + ROS 2 Driverless)",
+      "path": "vehicle-dynamics"
+    },
+    {
+      "name": "datasets (Local Heavy Data)",
+      "path": "datasets"
+    }
+  ],
+  "settings": {
+    "python.defaultInterpreterPath": "/home/alexr/project_gp_env/bin/python3",
+    "python.testing.pytestEnabled": true,
+    "python.testing.pytestArgs": [
+      "tests"
+    ],
+    "files.exclude": {
+      "**/__pycache__": true,
+      "**/.pytest_cache": true,
+      "**/outputs/casadi_cache": true
+    }
+  }
+}

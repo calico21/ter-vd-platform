@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0.0",
+  "release_tag": "ter27-v0.1-baseline",
+  "live_udp_schema_version": 1,
+  "repos": {
+    "vehicle-dynamics": {
+      "branch": "chore/godot-only-cleanup",
+      "commit": "3aeb446"
+    },
+    "ter-vd-lab": {
+      "branch": "main",
+      "commit": "e50ff34"
+    }
+  },
+  "notes": "ter27_4wd/tires.json and manifest.json keep R20 intact pending human review before R25B promotion."
+}
