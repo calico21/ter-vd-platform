@@ -9,7 +9,7 @@
     },
     "ter-vd-lab": {
       "branch": "main",
-      "commit": "a4655b3"
+      "commit": "bcd09e9"
     }
   },
   "notes": "ter27_4wd/tires.json and manifest.json keep R20 intact pending human review before R25B promotion."
